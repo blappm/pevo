@@ -1,7 +1,7 @@
 # pevo
 PEVO, professionelle Eigenverbrauchsoptimierung
 
-Das initiale Upload der Daten ist in Vorbereitung und wird zwischen dem 30.11.2026 und dem 6.12.2026 erfolgen.
+Das initiale Upload der Applikation ist in Vorbereitung und wird zwischen dem 30.11.2026 und dem 6.12.2026 erfolgen.
 
 Es wird dazu zwei Branches geben:
 
