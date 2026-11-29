@@ -926,7 +926,8 @@ def optimize_system_schedule(
         # ---------------------------------------------------------------------
         # 10b: AC-Netzknoten-Bilanz berechnen
         # ---------------------------------------------------------------------
-        netto_ac = pv_forecast_profile[t] + d_power_round - consumption_profile[t] - c_power_round
+        ac_charge_kw = c_power_round if battype == "DC" else (c_power_round / eff)
+        netto_ac = pv_forecast_profile[t] + (d_power_round * eff) - consumption_profile[t] - ac_charge_kw
         netto_ac_round = round(netto_ac, 2)
 
         curtailment_kw = round(res_1.x[4 * N + t], 2) if (res_1.success and res_1.x[4 * N + t] > 0.01) else 0.0
