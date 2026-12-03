@@ -581,7 +581,7 @@ def optimize_system_schedule(
         # 6c: Netzladeverbot
         # ---------------------------------------------------------------------
         row = [0.0 for _ in range(7 * N)]
-        row[t] = 1.0  # Der AC-Stromabzug am Netzknoten
+        row[t] = coeff_eq_charge  # Der AC-Stromabzug am Netzknoten (AC: Laden / eff)
         A_ub_1.append(row)
         # Erlaubt maximal den echten physikalischen PV-Überschuss! Ein Nachladen aus dem Netz ist unmöglich.
         b_ub_1.append(max(0.0, pv_forecast_profile[t] - consumption_profile[t]))
@@ -713,6 +713,8 @@ def optimize_system_schedule(
             heute_markt_stunden = [idx for idx in range(steps_per_day) if not step_selfc_active[idx]]
             max_erloes_abend_h = max([sell_profile[idx] + market_premium for idx in heute_markt_stunden]) if heute_markt_stunden else 0.0
 
+            # Ladbar ist batterieseitig: Bei AC kommt nur PV-Überschuss / coeff_eq_charge
+            # (= Überschuss * eff) im Akku an, analog zum Netzladeverbot 6c.
             valid_pv_sum_heute = 0.0
             for i in range(t_ziel_heute + 1):
                 pv_ueber = max(0.0, pv_forecast_profile[i] - consumption_profile[i])
@@ -722,7 +724,7 @@ def optimize_system_schedule(
                         reale_lade_kosten = sell_profile[i] + market_premium
                         if (reale_lade_kosten / eff) + amortization_cost > max_erloes_abend_h:
                             continue # Diese Stunde ist gesperrt, also NICHT zum Ladeziel dazuzählen!
-                    valid_pv_sum_heute += min(max_charge_kw, pv_ueber) * dt_hours
+                    valid_pv_sum_heute += min(max_charge_kw, pv_ueber / coeff_eq_charge) * dt_hours
 
             max_ladbar_heute = valid_pv_sum_heute * coeff_ub_charge
             effektives_ziel_heute = min(ziel_soc_kwh, current_soc_kwh + max_ladbar_heute)
@@ -756,7 +758,7 @@ def optimize_system_schedule(
                         reale_lade_kosten = sell_profile[i] + market_premium
                         if (reale_lade_kosten / eff) + amortization_cost > max_erloes_abend_m:
                             continue
-                    valid_pv_sum_morgen += min(max_charge_kw, pv_ueber) * dt_hours
+                    valid_pv_sum_morgen += min(max_charge_kw, pv_ueber / coeff_eq_charge) * dt_hours
 
             max_ladbar_morgen = valid_pv_sum_morgen * coeff_ub_charge
             effektives_ziel_morgen = min(ziel_soc_kwh, current_soc_kwh + max_ladbar_morgen)
