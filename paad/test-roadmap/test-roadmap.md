@@ -257,4 +257,11 @@ Catches:  (current behaviour pinned) a tariff with an unreadable start or end
           a date with its own year no longer accepted.
 Produces: tests/unit/test_tariff_dates.py
 Branch:   test-roadmap
-Landed:
+Landed:   2026-12-03 2606fe2 (alter a constant)
+
+Note: (Checked 2026-12-03: PR #11 still open, current behaviour pinned.)
+Three injected bugs, one per behaviour, all "alter a constant": "24:00"
+read as 23:58, the dd/mm form built with "." instead of "/", and an
+unreadable date returning the epoch instead of 0. An unreadable time range
+(e.g. `25:00-26:00`) stops the lookup the same way as an unreadable season
+date. Findings pinned here: F1.
