@@ -653,11 +653,17 @@ def optimize_system_schedule(
                 b_ub_1.append(0.0)
 
         # ---------------------------------------------------------------------
-        # 6h: Harte physikalische Grenze für Netzexport im Eigenverbrauch
+        # 6h: Harte physikalische Grenze für Netzexport
         # ---------------------------------------------------------------------
+        row = [0.0 for _ in range(7 * N)]
+        row[3 * N + t] = 1.0
         if step_selfc_active[t]:
-            row = [0.0 for _ in range(7 * N)]
-            row[3 * N + t] = 1.0
+            A_ub_1.append(row)
+            pv_ueberschuss = max(0.0, pv_forecast_profile[t] - consumption_profile[t])
+            b_ub_1.append(pv_ueberschuss)
+        else:
+            # Im Marktmodus: NetzVerk - (Akku_Entladen * eff) <= max(0, PV - Verbrauch)
+            row[N + t] = -eff
             A_ub_1.append(row)
             pv_ueberschuss = max(0.0, pv_forecast_profile[t] - consumption_profile[t])
             b_ub_1.append(pv_ueberschuss)
