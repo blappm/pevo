@@ -240,7 +240,13 @@ Catches:  (current behaviour pinned) `--sell-forecast` values assigned to
           from RRD (PR #10).
 Produces: tests/e2e/test_cli_forecasts.py
 Branch:   test-roadmap
-Landed:
+Landed:   2026-12-03 7adf7a1 (off-by-one a boundary, negate a condition)
+
+Note: (Checked 2026-12-03: PRs #8 and #10 still open, current behaviour
+pinned.) The `--sell-forecast` day tests first used one flat price per
+day; an injected bug dropping the last hour of "today" slipped through, so
+each day now has its own lowest price in its first hour and highest in its
+last. Findings pinned here: F2.
 
 ## Phase 11: Unreadable tariff dates
 
