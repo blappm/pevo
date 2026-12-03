@@ -1351,15 +1351,15 @@ def main():
     # Das Abriegelungs-Limit ist exakt die gespiegelte Marktprämie (z.B. -0.03 CHF bei 0.03 CHF Prämie)
     negative_price_limit = -1.0 * args.market_premium
 
-    # Die PV- und Verbrauchsprofile werden NUR geshiftet, wenn sie LIVE aus den RRDs geladen wurden!
-    if args.pv_forecast is None or args.consumption is None:
-        # Live-RRD-Lauf -> Shiften ist notwendig
-        pv_forecast_profile = (pv_profile[start_step_of_day:] + pv_profile[:start_step_of_day])[:expected_len_48h]
-        consumption_profile = (cons_profile[start_step_of_day:] + cons_profile[:start_step_of_day])[:expected_len_48h]
-    else:
-        # Manueller JSON-Testlauf -> Die Werte stimmen bereits exakt ab Schritt 0!
-        pv_forecast_profile = pv_profile[:expected_len_48h]
-        consumption_profile = cons_profile[:expected_len_48h]
+    # Die PV- und Verbrauchsprofile werden NUR geshiftet, wenn sie LIVE aus den RRDs geladen wurden
+    # (ab Mitternacht). CLI-Profile stimmen bereits exakt ab Schritt 0. Jedes Profil einzeln prüfen.
+    def ab_startschritt(profile, aus_rrd):
+        if aus_rrd:
+            return (profile[start_step_of_day:] + profile[:start_step_of_day])[:expected_len_48h]
+        return profile[:expected_len_48h]
+
+    pv_forecast_profile = ab_startschritt(pv_profile, args.pv_forecast is None)
+    consumption_profile = ab_startschritt(cons_profile, args.consumption is None)
 
     eff = args.efficiency / 100.0
     amortization_cost = args.amortization_cost
