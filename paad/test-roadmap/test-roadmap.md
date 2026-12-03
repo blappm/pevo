@@ -141,7 +141,7 @@ Catches:  an efficiency outside 1-100 not reset to 95; min SoC above max SoC
 Produces: tests/e2e/conftest.py, tests/e2e/rrdtool_stub/rrdtool.py,
           tests/e2e/test_cli_inputs.py
 Branch:   test-roadmap
-Landed:
+Landed:   2026-12-03 be3f34f (negate a condition, flip a comparison, off-by-one a boundary)
 
 Note: the human-readable run writes `/opt/rrd/tmp/ems_linopt_data.json`
 (hard-coded). Tests that run without `--json-output` must skip when
