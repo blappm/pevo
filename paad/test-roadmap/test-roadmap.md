@@ -220,9 +220,15 @@ Catches:  a day whose export-price spread does not cover losses plus
           profile but not the daily min/max export prices -- 1 finding, F3.
 Produces: tests/e2e/test_mode_selection.py
 Branch:   test-roadmap
-Landed:
+Landed:   2026-12-03 45ccc5f (flip a comparison, negate a condition, drop a state transition)
 
 Note: PR #8 changes yesterday's price window used here; check it first.
+(Checked 2026-12-03: still open, current behaviour pinned -- a flat today
+makes this morning self-consumption via yesterday's check reading today's
+prices.) Modes are read from each step's `debug_mode` (FALL 1/FALL 2) in
+the JSON plan; the holiday test also reads the `-O` min/max lines.
+Findings pinned here: F3, F7 (an afternoon run with a flat tomorrow
+switches only tomorrow morning to self-consumption).
 
 ## Phase 10: Forecasts given on the command line
 
