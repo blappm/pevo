@@ -37,6 +37,10 @@ test fails, and that failure is the signal.
   Run with at most 4 workers.
 - **Coverage for gap-finding:** no coverage tool existed in the repo; this plan
   was made by reading the source. Coverage is never evidence a test is good.
+- **Throwaway copies** used to check each phase's tests against injected bugs
+  (`$TMPDIR/paad-test-roadmap-<run-id>/phase-<N>`) may be removed with
+  `git worktree remove --force` without asking (developer's OK, 2026-12-03).
+  `tests/requirements-roadmap.txt` approved for commit (same date).
 - **Every phase's definition of done** includes the recommendation to run
   `agentic-review` on the accumulated `test-roadmap` branch before merging it
   upstream (in a fresh session).
@@ -53,17 +57,19 @@ Catches:  grid or import fees not added to the base price; the HKN premium
           added to a zero/negative export price, or missing from a positive
           one; the holiday tariff ignored on a holiday, or used when the
           tariff list says `holidaystarif: '-'`; an overnight time range
-          (e.g. 22:00-06:00) not wrapping past midnight; Saturday/Sunday
-          entries not used on weekends; a season window crossing New Year
-          (start 01.10, end 31.03) not applying in January; a tariff list
-          other than the selected one being priced; an empty tariff list not
-          returning 0.0.
+          (e.g. 22:00-06:00) no longer wrapping past midnight in the evening,
+          or changing what the 00:00-06:00 part costs (today 0.0 -- F5);
+          Saturday/Sunday entries not used on weekends; a season window
+          crossing New Year (01.10-31.03) changing which months it covers
+          (today Oct-Dec only -- F6); a tariff list other than the selected
+          one being priced; an empty tariff list not returning 0.0.
 Produces: tests/unit/conftest.py, tests/unit/test_tariff_price.py,
           tests/requirements-roadmap.txt
 Branch:   test-roadmap
 Landed:
 
 Note: well-formed dates only -- unreadable dates are Phase 11 (PR #11 area).
+Findings pinned here: F5, F6 (`paad/test-roadmap/test-roadmap-findings.md`).
 
 ## Phase 2: 72-hour price profiles and daily min/max export price
 

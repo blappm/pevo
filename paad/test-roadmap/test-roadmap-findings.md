@@ -71,3 +71,43 @@ day 2 not to lose charge, not to reach the target.
 :769 with :735. PR #9 proposes a fix.
 
 **Pinned by:** Phase 7.
+
+## F5 -- A night tariff over midnight costs 0.0 between 00:00 and the end
+
+**Where:** src/linopt-battery/linopt-battery.py:67-71
+
+**Behavior:** with a grid tariff `22:00-06:00` (night) and `06:00-22:00`
+(day), the price at 23:00 is the night price, but at 03:00 it is 0.0 -- no
+range matches. Pinned by
+`tests/unit/test_tariff_price.py::test_overnight_range_covers_the_evening_but_not_the_early_morning`.
+
+**Contradicts:** line 70 extends a range whose end is before its start to
+the next day (so `22:00-06:00` is meant to run until 06:00), but line 67
+always anchors the start at 22:00 of the queried day, so the 00:00-06:00
+part of the previous evening's range is never found.
+
+**Action:** decide whether `22:00-06:00` should cover 00:00-06:00 too, and
+reconcile line 67 with line 70. Until then, tariffs must be written as two
+ranges (`00:00-06:00`, `22:00-24:00`) to be priced correctly.
+
+**Pinned by:** Phase 1 -- the 03:00 assertion goes red when this is fixed.
+
+## F6 -- A season crossing New Year is not applied from January to March
+
+**Where:** src/linopt-battery/linopt-battery.py:46-49
+
+**Behavior:** a tariff list with `start: 01.10`, `end: 31.03` is priced in
+November, but on 14.01.2026 and 31.03.2026 it does not match and the price
+is 0.0. Pinned by
+`tests/unit/test_tariff_price.py::test_season_crossing_new_year_does_not_apply_in_january_to_march`.
+
+**Contradicts:** line 48 moves the end date into the next year when it lies
+before the start (so the season is meant to run 01.10 to 31.03), but the
+start is always taken in the queried year, so January to March of that year
+are before the start (line 49) and skipped.
+
+**Action:** decide whether such a season should cover January to March, and
+reconcile lines 46-48 with line 49.
+
+**Pinned by:** Phase 1 -- the January/March assertions go red when this is
+fixed.
