@@ -66,7 +66,7 @@ Catches:  grid or import fees not added to the base price; the HKN premium
 Produces: tests/unit/conftest.py, tests/unit/test_tariff_price.py,
           tests/requirements-roadmap.txt
 Branch:   test-roadmap
-Landed:
+Landed:   2026-12-03 02cf480 (negate a condition, flip a comparison, alter a constant, off-by-one a boundary)
 
 Note: well-formed dates only -- unreadable dates are Phase 11 (PR #11 area).
 Findings pinned here: F5, F6 (`paad/test-roadmap/test-roadmap-findings.md`).
