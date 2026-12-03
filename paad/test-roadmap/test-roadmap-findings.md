@@ -111,3 +111,25 @@ reconcile lines 46-48 with line 49.
 
 **Pinned by:** Phase 1 -- the January/March assertions go red when this is
 fixed.
+
+## F7 -- An afternoon run switches only tomorrow morning to self-consumption
+
+**Where:** src/linopt-battery/linopt-battery.py:1480-1482, :1499-1505
+
+**Behavior:** with export prices 0.05/0.30 today and a flat 0.08 tomorrow,
+an 08:00 run plans all of tomorrow and the next morning as self-consumption,
+but a 14:00 run plans only tomorrow 00-11 that way; tomorrow 12-23 and the
+following morning stay in market mode (verified 2026-12-03). Pinned by
+`tests/e2e/test_mode_selection.py::test_afternoon_run_with_a_flat_tomorrow_switches_only_tomorrow_morning`.
+
+**Contradicts:** the comment at :1480 ("Reicht die Grundmarge fuer Morgen
+nicht, sperren wir BEIDE Haelften (Morgen und Abend)!"), while :1482 sets
+only `selfc_tomorrow_morning`; and the comment at :1500 ("Default-Fallback
+gekoppelt an Morgen Vormittag"), which the morning branch implements at
+:1437 but the afternoon branch does only when tomorrow's prices are missing.
+
+**Action:** decide whether a flat tomorrow should lock both halves and the
+following morning in an afternoon run too, and make :1481-:1482 and
+:1499-:1505 agree with :1417-:1419 and :1437. No open PR addresses this.
+
+**Pinned by:** Phase 9.
