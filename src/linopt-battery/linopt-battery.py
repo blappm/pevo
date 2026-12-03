@@ -35,7 +35,11 @@ def checkdateformat(datestring, timestring, currentyear):
     except (ValueError, TypeError): pass
     mystring = f"{datestring}:{timestring}"
     try: return datetime.strptime(mystring, '%d/%m/%Y:%H:%M')
-    except (ValueError, TypeError): return 0
+    except (ValueError, TypeError): return None
+def utime(datestring, timestring, currentyear):
+    # Unix-Zeit des Datums, 0 wenn es nicht lesbar ist (0 = keine Grenze).
+    dt = checkdateformat(datestring, timestring, currentyear)
+    return int(dt.timestamp()) if dt else 0
 def get_aktueller_preis(kat_name, kat_keys, tarifs, config, now, monthday, currentyear, tarifday, ist_feiertag, mytime, DEBUGTARIF):
     kat_obj = tarifs.get(kat_name, {}) if isinstance(tarifs, dict) and isinstance(tarifs.get(kat_name), dict) else {}
     serif_lists = kat_obj.get('tariflists', [])
@@ -43,9 +47,9 @@ def get_aktueller_preis(kat_name, kat_keys, tarifs, config, now, monthday, curre
     basis_preis = None
     for tarif_obj in serif_lists:
         if not isinstance(tarif_obj, dict) or config['tarifs'][kat_keys['config_key']] != tarif_obj['name']: continue
-        startdateutime = int(checkdateformat(tarif_obj['start'], "00:00", currentyear).timestamp())
-        enddateutime = int(checkdateformat(tarif_obj['end'], "23:59", currentyear).timestamp())
-        if startdateutime > enddateutime: enddateutime = int(checkdateformat(tarif_obj['end'], "23:59", currentyear + 1).timestamp())
+        startdateutime = utime(tarif_obj['start'], "00:00", currentyear)
+        enddateutime = utime(tarif_obj['end'], "23:59", currentyear)
+        if startdateutime > enddateutime > 0: enddateutime = utime(tarif_obj['end'], "23:59", currentyear + 1)
         if (startdateutime > 0 and now < startdateutime) or (enddateutime > 0 and now > enddateutime): continue
         tarifentries = tarif_obj.get('tarifentries', {})
         feiertags_tarifname = tarif_obj.get('holidaystarif', '-')
@@ -64,10 +68,10 @@ def get_aktueller_preis(kat_name, kat_keys, tarifs, config, now, monthday, curre
                 if not timeranges: continue
                 for timerange in timeranges:
                     tarifstart, tarifstop = timerange.split("-")
-                    starttimeutime = int(checkdateformat(monthday, tarifstart, currentyear).timestamp())
+                    starttimeutime = utime(monthday, tarifstart, currentyear)
                     if starttimeutime > 0 and now < starttimeutime: continue
-                    endtimeutime = int(checkdateformat(monthday, tarifstop, currentyear).timestamp())
-                    if endtimeutime < starttimeutime: endtimeutime = endtimeutime + (24 * 60 * 60)
+                    endtimeutime = utime(monthday, tarifstop, currentyear)
+                    if 0 < endtimeutime < starttimeutime: endtimeutime = endtimeutime + (24 * 60 * 60)
                     if endtimeutime > 0 and now > endtimeutime: continue
                     try:
                         basis_preis = float(entry.get('costs', '0.0'))
