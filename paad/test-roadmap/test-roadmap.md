@@ -50,6 +50,11 @@ Tiers (run | coverage), from the repo root:
 - integration: `python -m pytest tests/integration` | `python -m pytest --cov=src/linopt-battery --cov-report=term-missing tests/integration`
 - e2e:         `python -m pytest tests/e2e`         | (none -- the script runs as a separate process; coverage not wired up)
 
+Integration tests at 15-minute resolution are slow under coverage (about
+80 s each, under 1 s without): the solver input is built in Python loops
+and coverage tracing slows them. Expected, not a hang (noted 2026-12-03,
+Phase 4).
+
 ## Phase 1: Tariff price lookup
 
 Tier:     unit
@@ -118,7 +123,7 @@ Catches:  a fixed number of flex hours placed in slots that are not the
           the price threshold when too few cheap slots exist not kicking in.
 Produces: tests/integration/conftest.py, tests/integration/test_flex_schedule.py
 Branch:   test-roadmap
-Landed:
+Landed:   2026-12-03 f73376c (off-by-one a boundary, alter a constant, negate a condition, flip a comparison)
 
 ## Phase 5: Command-line input checks and missing tomorrow prices
 
