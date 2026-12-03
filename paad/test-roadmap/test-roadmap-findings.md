@@ -19,7 +19,10 @@ through as 0 and be skipped.
 **Action:** decide whether an unreadable date is skipped or fatal, and
 reconcile :38 with :46-:49. PR #11 proposes a fix.
 
-**Pinned by:** Phase 11.
+**Pinned by:** Phase 11 --
+`tests/unit/test_tariff_dates.py::test_unreadable_season_date_stops_the_lookup_with_attributeerror`
+and `::test_unreadable_time_range_stops_the_lookup_with_attributeerror`
+go red when this is fixed.
 
 ## F2 -- `--sell-forecast` values are read as two different days
 
