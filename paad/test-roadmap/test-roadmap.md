@@ -198,9 +198,15 @@ Catches:  (current behaviour pinned) the AC battery's discharge loss counted
           crashing instead of producing a plan (PR #7).
 Produces: tests/integration/test_ac_and_no_battery.py
 Branch:   test-roadmap
-Landed:
+Landed:   2026-12-03 7552f48 (alter a constant, flip a comparison)
 
-Note: check PRs #3, #4, #7 first, as in Phase 7.
+Note: check PRs #3, #4, #7 first, as in Phase 7. (Checked 2026-12-03: all
+three still open, current behaviour pinned.) The injected bug for capacity 0
+(charge allowed at capacity 0) changes nothing visible -- the 0 kWh level
+limit already forces charging to 0, verified identical plan -- so the
+crash test was checked by reading, not by an injected bug (developer's OK,
+2026-12-03). The zero-or-negative export price case was added after the
+first injected bug (blanking only below 0) slipped through.
 
 ## Phase 9: Market vs self-consumption mode selection
 
