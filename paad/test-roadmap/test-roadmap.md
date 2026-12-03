@@ -83,7 +83,10 @@ Catches:  the buy price no longer being grid + import tariff; a profile not
           the wrong number of steps.
 Produces: tests/unit/test_price_profiles.py
 Branch:   test-roadmap
-Landed:
+Landed:   2026-12-03 a67f413 (alter a constant, off-by-one a boundary, negate a condition)
+
+Note: the profile samples the tariff at mid-step, the min/max scan at the
+start of each step; both are pinned as they are.
 
 ## Phase 3: RRD forecast and battery-level readers
 
