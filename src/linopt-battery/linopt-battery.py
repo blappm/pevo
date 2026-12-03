@@ -1317,20 +1317,22 @@ def main():
 
     # TESTMODUS für Export Preise: Prüfen, ob ein vordefiniertes Profil per Kommandozeile (CMD) mitgegeben wurde
     if 'args' in locals() and hasattr(args, 'sell_forecast') and args.sell_forecast:
-        print(f"INFO: Test-Modus aktiv. Min/Max-Preise für Gestern, Heute und Morgen direkt aus {expected_len_72h}-Array extrahiert.")
+        print(f"INFO: Test-Modus aktiv. Min/Max-Preise für Heute und Morgen direkt aus {expected_len_72h}-Array extrahiert.")
 
-        # 1. Gestern: Die ersten 24 Stunden
-        profile_yesterday = sell_profile_input[0:steps_per_day]
-        min_export_yesterday = min(profile_yesterday) if profile_yesterday else 0.0
-        max_export_yesterday = max(profile_yesterday) if profile_yesterday else 0.0
+        # Das Array beginnt wie raw_sell_profile heute um Mitternacht
+        # (0-23 = heute, 24-47 = morgen, 48-71 = übermorgen), siehe Schnitt oben.
+        # 1. Gestern: Nicht im Array enthalten -> aus den Tarifen
+        (min_export_yesterday, max_export_yesterday) = get_minmax_export_for_day(
+            dt_yesterday, tarifs_root, dyn_config, ist_feiertag, step_minutes=step_minutes
+        )
 
-        # 2. Heute: Die nächsten 24 Stunden
-        profile_today = sell_profile_input[steps_per_day:expected_len_48h]
+        # 2. Heute: Die ersten 24 Stunden
+        profile_today = sell_profile_input[0:steps_per_day]
         min_export_today = min(profile_today) if profile_today else 0.0
         max_export_today = max(profile_today) if profile_today else 0.0
 
-        # 3. Morgen: Die letzten 24 Stunden
-        profile_tomorrow = sell_profile_input[expected_len_48h:expected_len_72h]
+        # 3. Morgen: Die nächsten 24 Stunden
+        profile_tomorrow = sell_profile_input[steps_per_day:expected_len_48h]
         min_export_tomorrow = min(profile_tomorrow) if profile_tomorrow else 0.0
         max_export_tomorrow = max(profile_tomorrow) if profile_tomorrow else 0.0
     else:
@@ -1386,8 +1388,9 @@ def main():
         if not selfc_yesterday_evening:
             min_sell_price_noon_yesterday = min_export_yesterday
 
-            past_24h_window = range(0, min(steps_per_day, len(sell_profile_input_safe)))
-            max_sell_price_evening_yesterday = max([sell_profile_input_safe[t] for t in past_24h_window])
+            # Das Verkaufsprofil beginnt heute um Mitternacht; gestern ist nur
+            # über die Tarife bekannt.
+            max_sell_price_evening_yesterday = max_export_yesterday
 
             revenue_evening_incl_premium_yesterday = max_sell_price_evening_yesterday + args.market_premium
             revenue_noon_incl_premium_yesterday = min_sell_price_noon_yesterday + args.market_premium
@@ -1446,8 +1449,9 @@ def main():
 
         if not selfc_yesterday_evening:
             min_sell_price_noon_yesterday = min_export_yesterday
-            past_24h_window = range(0, min(steps_per_day, len(sell_profile_input_safe)))
-            max_sell_price_evening_yesterday = max([sell_profile_input_safe[t] for t in past_24h_window])
+            # Das Verkaufsprofil beginnt heute um Mitternacht; gestern ist nur
+            # über die Tarife bekannt.
+            max_sell_price_evening_yesterday = max_export_yesterday
 
             revenue_evening_incl_premium_yesterday = max_sell_price_evening_yesterday + args.market_premium
             revenue_noon_incl_premium_yesterday = min_sell_price_noon_yesterday + args.market_premium
