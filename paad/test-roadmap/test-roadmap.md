@@ -180,10 +180,14 @@ Catches:  (current behaviour pinned) the market-mode grid-sale limit not
           (PR #9) -- 1 finding, F4.
 Produces: tests/integration/test_market_and_targets.py
 Branch:   test-roadmap
-Landed:
+Landed:   2026-12-03 815668c (alter a constant, off-by-one a boundary, flip a comparison)
 
 Note: check PRs #2, #5, #6, #9 first -- if merged, grade their regression
-tests and pin the fixed behaviour instead.
+tests and pin the fixed behaviour instead. (Checked 2026-12-03: all four
+still open, current behaviour pinned.) PR #2's curtailment half is not
+pinned: curtailing costs the solver money and buying it back earns nothing,
+so no scenario makes the missing curtailment term change a plan.
+Findings pinned here: F4.
 
 ## Phase 8: AC battery and installations without a battery
 
