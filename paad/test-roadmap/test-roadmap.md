@@ -101,7 +101,10 @@ Catches:  PV from several MPPT prediction files summed or averaged wrongly
           not returning nothing when no battery RRD exists or reading fails.
 Produces: tests/unit/test_rrd_readers.py
 Branch:   test-roadmap
-Landed:
+Landed:   2026-12-03 7a03ea9 (alter a constant, negate a condition, flip a comparison, off-by-one a boundary)
+
+Note: an hour where one MPPT has no value is filled by scaling up the
+others (the total is divided by the average rows per MPPT); pinned as is.
 
 ## Phase 4: Flex-device scheduling
 
