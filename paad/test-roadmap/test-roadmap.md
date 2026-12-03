@@ -161,10 +161,13 @@ Catches:  battery level leaving the min/max SoC band (DC battery); charging
           plan.
 Produces: tests/integration/test_optimizer_guarantees.py
 Branch:   test-roadmap
-Landed:
+Landed:   2026-12-03 f9d10b1 (off-by-one a boundary, alter a constant, negate a condition)
 
 Note: DC battery and self-consumption scenarios only; AC and market-mode
-export limits change with PRs #2-#5 and belong to Phases 7-8.
+export limits change with PRs #2-#5 and belong to Phases 7-8. The
+charge/discharge either-or rule only shows in market mode with a
+near-lossless battery (eff 0.99-1.0); the peak-shaving limit is set twice
+in the solver input, so breaking only one copy changes nothing.
 
 ## Phase 7: Optimiser market-mode limits and charge targets
 
