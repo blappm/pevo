@@ -524,9 +524,10 @@ def optimize_system_schedule(
         coeff_eq_charge = 1.0 / eff
         coeff_ub_charge = 1.0
         coeff_eq_discharge = -eff
-        coeff_ub_discharge = -1.0 / eff
+        coeff_ub_discharge = -1.0
 
-    # Entladen ist bei beiden Typen identisch (Verlust am AC-Knoten, hoher SoC-Abzug)
+    # Entladen ist bei beiden Typen identisch: Der SoC sinkt um die Entladung,
+    # am AC-Knoten kommt eff * Entladung an. Der Verlust wird nur einmal verbucht.
 
     # Gleichungs-Nebenbedingungen (Energieerhaltung pro Zeitschritt t)
     A_eq_1, b_eq_1 = [], []
@@ -999,10 +1000,7 @@ def optimize_system_schedule(
         if (d_power_soc < min_discharge_trigger):
             d_power_soc = 0.0
 
-        if battype == "DC":
-            running_soc_kwh += (c_power_soc - d_power_soc) * dt_hours
-        else:
-            running_soc_kwh += (c_power_soc - (d_power_soc / eff)) * dt_hours
+        running_soc_kwh += (c_power_soc - d_power_soc) * dt_hours
 
         running_soc_kwh = max(0.0, min(max_soc_kwh, running_soc_kwh))
         soc_pct = round((running_soc_kwh / capacity_kwh) * 100.0, 1) if capacity_kwh > 0 else 0.0
