@@ -27,7 +27,11 @@ test fails, and that failure is the signal.
 - **Test organization (detected default):** Python, path-selected tiers:
   `tests/unit/`, `tests/integration/`, `tests/e2e/`. Each tier folder carries
   its own `conftest.py`; do **not** add `tests/conftest.py` or `pytest.ini`
-  (PR #1 adds both -- avoid the collision). The script has a hyphen in its
+  (PR #1 adds both -- avoid the collision). Test modules are imported
+  under their bare file name (no `__init__.py`), so every test file name
+  must be unique across all of `tests/`, including the files PRs #1-#11
+  add (PR #11 adds `tests/test_tariff_dates.py`). Shared helpers go in a
+  uniquely named module, never `from conftest import`. The script has a hyphen in its
   name, so tests load it with `importlib.util.spec_from_file_location`, and a
   stand-in `rrdtool` module is installed into `sys.modules` only if none is
   present (same guard as PR #1). E2E tests run the script as a subprocess with
@@ -255,7 +259,7 @@ Catches:  (current behaviour pinned) a tariff with an unreadable start or end
           date stopping the price lookup with AttributeError -- 1 finding, F1
           (PR #11); `24:00` no longer read as 23:59; the `dd/mm` date form or
           a date with its own year no longer accepted.
-Produces: tests/unit/test_tariff_dates.py
+Produces: tests/unit/test_tariff_date_formats.py
 Branch:   test-roadmap
 Landed:   2026-12-03 2606fe2 (alter a constant)
 

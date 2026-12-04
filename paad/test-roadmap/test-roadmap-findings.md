@@ -20,7 +20,7 @@ through as 0 and be skipped.
 reconcile :38 with :46-:49. PR #11 proposes a fix.
 
 **Pinned by:** Phase 11 --
-`tests/unit/test_tariff_dates.py::test_unreadable_season_date_stops_the_lookup_with_attributeerror`
+`tests/unit/test_tariff_date_formats.py::test_unreadable_season_date_stops_the_lookup_with_attributeerror`
 and `::test_unreadable_time_range_stops_the_lookup_with_attributeerror`
 go red when this is fixed.
 
