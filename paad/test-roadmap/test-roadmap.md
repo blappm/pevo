@@ -232,7 +232,8 @@ makes this morning self-consumption via yesterday's check reading today's
 prices.) Modes are read from each step's `debug_mode` (FALL 1/FALL 2) in
 the JSON plan; the holiday test also reads the `-O` min/max lines.
 Findings pinned here: F3, F7 (an afternoon run with a flat tomorrow
-switches only tomorrow morning to self-consumption).
+switches only tomorrow morning to self-consumption), F8 (yesterday's
+evening price read from today's prices).
 
 ## Phase 10: Forecasts given on the command line
 

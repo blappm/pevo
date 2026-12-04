@@ -138,3 +138,24 @@ following morning in an afternoon run too, and make :1481-:1482 and
 :1499-:1505 agree with :1417-:1419 and :1437. No open PR addresses this.
 
 **Pinned by:** Phase 9.
+
+## F8 -- Yesterday's evening price is read from today's tariff prices
+
+**Where:** src/linopt-battery/linopt-battery.py:1388-1389, :1448-1449
+
+**Behavior:** with export prices from the tariff YAML, a flat 0.08 today
+and 0.05/0.30 on every other day, an 08:00 run plans this morning (today
+08-11) and this afternoon as self-consumption -- yesterday's 0.30 evening
+price would have made this morning market (verified 2026-12-04). Pinned by
+`tests/e2e/test_mode_selection.py::test_a_flat_today_switches_today_to_self_consumption`.
+
+**Contradicts:** the names `past_24h_window` and
+`max_sell_price_evening_yesterday`: the window is steps 0..23 of
+`full_sell_source`, which starts at today midnight (comment at :1291), so
+"yesterday" is today. F2 is the same mix-up for `--sell-forecast`; this is
+the tariff-YAML path.
+
+**Action:** decide where yesterday's prices come from on the tariff path
+and read them from there. PR #8 changes this window.
+
+**Pinned by:** Phase 9.

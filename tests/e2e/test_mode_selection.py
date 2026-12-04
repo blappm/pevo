@@ -58,7 +58,7 @@ def test_a_flat_yesterday_switches_only_this_morning_to_self_consumption(run):
 
 
 def test_a_flat_today_switches_today_to_self_consumption(run):
-    # Pinned as is: this morning is self-consumption because yesterday's
+    # F8, pinned as is: this morning is self-consumption because yesterday's
     # evening revenue is read from *today's* prices (PR #8 changes this:
     # with yesterday's own 0.30 this morning would become market).
     got = plan_modes(run, export_by_day({"14.01": FLAT}), "08:00")
