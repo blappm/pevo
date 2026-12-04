@@ -1,0 +1,39 @@
+name: tests
+
+# The production script runs on Raspberry Pi OS (Debian Trixie, arm64).
+# GitHub has no Debian runners, so the job runs in a debian:trixie container
+# on an arm64 Ubuntu runner, with Python and its libraries from Debian's apt
+# -- the same versions the Pi gets.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    runs-on: ubuntu-24.04-arm
+    container: debian:trixie
+    timeout-minutes: 20
+    steps:
+      - name: Install Debian packages
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git \
+            python3 python3-numpy python3-scipy python3-yaml python3-pytest
+      - uses: actions/checkout@v4
+      - name: Versions
+        run: |
+          python3 --version
+          python3 -c 'import numpy, scipy, yaml; print("numpy", numpy.__version__, "scipy", scipy.__version__, "pyyaml", yaml.__version__)'
+      - name: Run tests
+        run: python3 -m pytest -q -p no:cacheprovider tests
