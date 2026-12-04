@@ -8,18 +8,6 @@
 
 ---
 
-## `9213afea` — An unreadable forecast RRD silently becomes zero PV/load or no wallbox deduction
-- **File (at first sighting):** `src/linopt-battery/linopt-battery.py:174`
-- **Symbol:** `fetch_raw_rrd_prognosen_from_midnight`
-- **Bug class:** Error Handling
-- **Description:** Each rrdtool.fetch block (MPPT, consumption, flex history) ends in a bare except: pass with no log entry, so a failed read yields zero-filled profiles and the caller's error handling (main, around line 1239) never fires.
-- **Suggested fix:** Log fetch failures to syslog as fetch_live_soe does; add unit tests where the consumption and flex files raise.
-- **Confidence:** Medium
-- **Found by:** Error Handling & Edge Cases (`claude-opus-5-5`)
-- **First seen:** 2026-12-04 on branch `test-roadmap` at `41af872`
-- **Last seen:** 2026-12-04 on branch `test-roadmap` at `41af872`
-- **Severity:** Suggestion
-
 ## `bf9493ca` — A real 0.00 export price for tomorrow is treated as missing EPEX data; the day after stays at 0.0
 - **File (at first sighting):** `src/linopt-battery/linopt-battery.py:1291`
 - **Symbol:** `main`
