@@ -12,6 +12,7 @@ as parameters).  The fake fetch echoes the requested start time, so the
 clock needs no patching.
 """
 import os
+import syslog
 import types
 
 import pytest
@@ -232,11 +233,15 @@ def test_battery_level_is_none_with_fewer_than_three_values(linopt, monkeypatch)
     assert soe(linopt) is None
 
 
-def test_battery_level_is_none_without_a_battery_rrd(linopt, monkeypatch):
+def test_battery_level_is_none_without_a_battery_rrd(linopt, monkeypatch, syslog_messages):
     FakeRRD(monkeypatch, linopt, {mppt(1): hourly(1.0)})
     assert soe(linopt) is None
+    assert syslog_messages == [
+        (syslog.LOG_ERR, "Fehler: Keine active Batterie-RRD im Verzeichnis gefunden.")]
 
 
-def test_battery_level_is_none_when_reading_fails(linopt, monkeypatch):
+def test_battery_level_is_none_when_reading_fails(linopt, monkeypatch, syslog_messages):
     FakeRRD(monkeypatch, linopt, last={BAT + "bat1.rrd": OSError("locked")})
     assert soe(linopt) is None
+    assert syslog_messages == [
+        (syslog.LOG_ERR, "Fehler beim Auslesen des Live-SOE aus bat1.rrd: locked")]
