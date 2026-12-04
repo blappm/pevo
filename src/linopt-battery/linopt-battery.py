@@ -10,6 +10,7 @@
 
 import argparse
 import json
+import sys
 import syslog
 import yaml
 import os
@@ -35,7 +36,48 @@ def checkdateformat(datestring, timestring, currentyear):
     except (ValueError, TypeError): pass
     mystring = f"{datestring}:{timestring}"
     try: return datetime.strptime(mystring, '%d/%m/%Y:%H:%M')
-    except (ValueError, TypeError): return 0
+    except (ValueError, TypeError): return None
+class TarifFehler(ValueError):
+    """Ein Wert in tarifs.yaml ist nicht lesbar."""
+
+
+def _tarifdatum(tarif_obj, key, timestring, currentyear, kat_name):
+    """start/end einer Tarifliste als Unix-Zeit; leer oder fehlend heisst keine Grenze (0)."""
+    value = tarif_obj.get(key)
+    if value is None or str(value).strip() == "":
+        return 0
+    dt = checkdateformat(str(value).strip(), timestring, currentyear)
+    if dt is None:
+        raise TarifFehler(f"{kat_name} {tarif_obj['name']} {key}: {value!r} ist kein Datum")
+    return int(dt.timestamp())
+
+
+def _zeitbereich(timerange, monthday, currentyear, wo):
+    """'HH:MM-HH:MM' als (Start, Ende) in Unix-Zeit am Tag monthday."""
+    teile = str(timerange).split("-")
+    zeiten = [checkdateformat(monthday, t.strip(), currentyear) for t in teile] if len(teile) == 2 else []
+    if len(zeiten) != 2 or None in zeiten:
+        raise TarifFehler(f"{wo}: {timerange!r} ist kein Zeitbereich")
+    start, ende = (int(z.timestamp()) for z in zeiten)
+    if ende < start: ende += 24 * 60 * 60
+    return start, ende
+
+
+def _tarifzahl(value, wo):
+    try:
+        return float(value)
+    except (ValueError, TypeError):
+        raise TarifFehler(f"{wo}: {value!r} ist keine Zahl") from None
+
+
+def _zuschlag(kat_obj, key, kat_name):
+    """fees/hkn einer Kategorie; leer oder fehlend heisst kein Zuschlag."""
+    value = kat_obj.get(key)
+    if value is None or str(value).strip() == "":
+        return 0.0
+    return _tarifzahl(str(value).strip(), f"{kat_name} {key}")
+
+
 def get_aktueller_preis(kat_name, kat_keys, tarifs, config, now, monthday, currentyear, tarifday, ist_feiertag, mytime, DEBUGTARIF):
     kat_obj = tarifs.get(kat_name, {}) if isinstance(tarifs, dict) and isinstance(tarifs.get(kat_name), dict) else {}
     serif_lists = kat_obj.get('tariflists', [])
@@ -43,9 +85,9 @@ def get_aktueller_preis(kat_name, kat_keys, tarifs, config, now, monthday, curre
     basis_preis = None
     for tarif_obj in serif_lists:
         if not isinstance(tarif_obj, dict) or config['tarifs'][kat_keys['config_key']] != tarif_obj['name']: continue
-        startdateutime = int(checkdateformat(tarif_obj['start'], "00:00", currentyear).timestamp())
-        enddateutime = int(checkdateformat(tarif_obj['end'], "23:59", currentyear).timestamp())
-        if startdateutime > enddateutime: enddateutime = int(checkdateformat(tarif_obj['end'], "23:59", currentyear + 1).timestamp())
+        startdateutime = _tarifdatum(tarif_obj, 'start', "00:00", currentyear, kat_name)
+        enddateutime = _tarifdatum(tarif_obj, 'end', "23:59", currentyear, kat_name)
+        if startdateutime > enddateutime > 0: enddateutime = _tarifdatum(tarif_obj, 'end', "23:59", currentyear + 1, kat_name)
         if (startdateutime > 0 and now < startdateutime) or (enddateutime > 0 and now > enddateutime): continue
         tarifentries = tarif_obj.get('tarifentries', {})
         feiertags_tarifname = tarif_obj.get('holidaystarif', '-')
@@ -53,36 +95,29 @@ def get_aktueller_preis(kat_name, kat_keys, tarifs, config, now, monthday, curre
             for entry_key in tarifentries:
                 entry = tarifentries[entry_key]
                 if entry.get('tarif') == feiertags_tarifname:
-                    try:
-                        basis_preis = float(entry.get('costs', '0.0'))
-                        break
-                    except (ValueError, TypeError): pass
+                    basis_preis = _tarifzahl(entry.get('costs', '0.0'),
+                                             f"{kat_name} {tarif_obj['name']} {entry_key} costs")
+                    break
         else:
             for entry_key in tarifentries:
                 entry = tarifentries[entry_key]
                 timeranges = entry.get(tarifday, [])
                 if not timeranges: continue
                 for timerange in timeranges:
-                    tarifstart, tarifstop = timerange.split("-")
-                    starttimeutime = int(checkdateformat(monthday, tarifstart, currentyear).timestamp())
-                    if starttimeutime > 0 and now < starttimeutime: continue
-                    endtimeutime = int(checkdateformat(monthday, tarifstop, currentyear).timestamp())
-                    if endtimeutime < starttimeutime: endtimeutime = endtimeutime + (24 * 60 * 60)
-                    if endtimeutime > 0 and now > endtimeutime: continue
-                    try:
-                        basis_preis = float(entry.get('costs', '0.0'))
-                        break
-                    except (ValueError, TypeError): pass
+                    starttimeutime, endtimeutime = _zeitbereich(
+                        timerange, monthday, currentyear,
+                        f"{kat_name} {tarif_obj['name']} {entry_key} {tarifday}")
+                    if now < starttimeutime or now > endtimeutime: continue
+                    basis_preis = _tarifzahl(entry.get('costs', '0.0'),
+                                             f"{kat_name} {tarif_obj['name']} {entry_key} costs")
+                    break
                 if basis_preis is not None: break
         if basis_preis is not None: break
     if basis_preis is None: return 0.0
-    try:
-        if kat_name in ["grid", "import"]: return basis_preis + float(str(kat_obj.get("fees", "0.000")).strip() or 0.0)
-        elif kat_name == "export":
-                if (basis_preis > 0):
-                    basis_preis = basis_preis + float(str(kat_obj.get("hkn", "0.000")).strip() or 0.0)
-                    return basis_preis
-    except: pass
+    if kat_name in ["grid", "import"]:
+        return basis_preis + _zuschlag(kat_obj, "fees", kat_name)
+    if kat_name == "export" and basis_preis > 0:
+        return basis_preis + _zuschlag(kat_obj, "hkn", kat_name)
     return basis_preis
 def calculate_48h_profiles(tarifs_root, dyn_config, start_date, ist_feiertag, step_minutes=60):
     steps_per_hour = 60 // step_minutes
@@ -1747,4 +1782,7 @@ def main():
         print("Optimierung fehlgeschlagen.")
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except TarifFehler as e:
+        sys.exit(f"Fehler in tarifs.yaml: {e}")
