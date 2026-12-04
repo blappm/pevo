@@ -305,19 +305,10 @@ def optimize_system_schedule(
     # -------------------------------------------------------------------------
     # PART 2: min_discharge_trigger berücksichtigen und originales Profil sichern
     # -------------------------------------------------------------------------
-    # 1. Originales Profil sichern, damit PART 8 später die echten Werte anzeigt
+    # Der Trigger wirkt nur auf die Entladeschranken (5b). Der Verbrauch selbst
+    # bleibt in der Knotenbilanz, sonst plant der Solver Export, als gäbe es
+    # keinen Hausverbrauch.
     original_consumption_profile = list(consumption_profile)
-    solver_consumption = list(consumption_profile)
-
-    # 2. Die Pre-Filterung für den mathematischen Solver durchführen
-    for t in range(N):
-        if pv_forecast_profile[t] < 0.1:
-            notwendige_entladung_dc = solver_consumption[t] / eff
-            if notwendige_entladung_dc < min_discharge_trigger:
-                solver_consumption[t] = 0.0
-
-    # 3. Wir überschreiben die lokale Variable, mit der die Solver-Matrix gebaut wird
-    consumption_profile = solver_consumption
 
     # -------------------------------------------------------------------------
     # PART 3: Anreize generieren
@@ -489,7 +480,11 @@ def optimize_system_schedule(
                     # Sonne reicht nicht aus: Nur die Lücke zur Eigenverbrauchsdeckung freigeben
                     fehlender_strom_ac = max(0.0, consumption_profile[t] - pv_forecast_profile[t])
                     fehlende_entladung_dc = fehlender_strom_ac / eff
-                    bounds_step1.append((0.0, min(max_discharge_kw, fehlende_entladung_dc)))
+                    if fehlende_entladung_dc < min_discharge_trigger:
+                        # Kleinstlast: aus dem Netz decken, nicht aus der Batterie
+                        bounds_step1.append((0.0, 0.0))
+                    else:
+                        bounds_step1.append((0.0, min(max_discharge_kw, fehlende_entladung_dc)))
 
     # 5c: Schranken für Netzkauf
     for t in range(N):
