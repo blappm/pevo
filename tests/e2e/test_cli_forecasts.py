@@ -15,7 +15,7 @@ import sys
 import pytest
 import yaml
 
-from e2e_support import SCRIPT, STUB, Run, modes, opmode_line, tariffs
+from .e2e_support import SCRIPT, STUB, Run, modes, opmode_line, tariffs
 
 RISING = [float(i) for i in range(48)]       # value = index, easy to trace
 

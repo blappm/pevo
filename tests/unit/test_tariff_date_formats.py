@@ -11,7 +11,7 @@ from datetime import datetime
 
 import pytest
 
-from tariff_support import entry, price, tlist
+from .tariff_support import entry, price, tlist
 
 
 # --- checkdateformat on its own --------------------------------------------

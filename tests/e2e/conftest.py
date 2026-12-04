@@ -14,7 +14,7 @@ import sys
 import pytest
 import yaml
 
-from e2e_support import SCRIPT, STUB, Run, tariffs
+from .e2e_support import SCRIPT, STUB, Run, tariffs
 
 
 @pytest.fixture

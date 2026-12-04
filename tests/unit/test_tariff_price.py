@@ -9,7 +9,7 @@ from datetime import datetime
 
 import pytest
 
-from tariff_support import entry, price, tlist
+from .tariff_support import entry, price, tlist
 
 WED = datetime(2026, 1, 14)   # a Wednesday
 SAT = datetime(2026, 1, 17)

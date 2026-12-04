@@ -16,7 +16,7 @@ prices 0.05 / 0.30 is worth trading, a flat 0.08 day is not.
 """
 import pytest
 
-from e2e_support import entry, modes, opmode_line, tariffs
+from .e2e_support import entry, modes, opmode_line, tariffs
 
 DAY = "14.01.2026"
 SPREAD = [entry("NIGHT", "0.05", ["00:00-11:59"]), entry("DAY", "0.30", ["12:00-24:00"])]

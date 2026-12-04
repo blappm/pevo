@@ -10,8 +10,8 @@ red -- update them then, the red is the signal:
 - PR #4: the "charge only from PV" limit caps the battery-side charge power,
   but an AC battery draws charge/eff at the grid connection; the difference
   is bought from the grid.
-- PR #7: a capacity of 0 (PV without battery) crashes with ZeroDivisionError
-  instead of giving a plan.
+- PR #7 (merged): a capacity of 0 (PV without battery) crashed with
+  ZeroDivisionError; it now gives a plan without battery use.
 
 The DC cases are controls: they behave the same before and after the PRs.
 """
@@ -102,16 +102,18 @@ def test_ac_grid_charge_is_hidden_when_the_export_price_is_zero_or_negative(plan
 
 # --- PR #7: no battery ------------------------------------------------------------------
 
-def test_zero_capacity_crashes_instead_of_planning(plan):
-    # PV without battery (-c 0).  Current behaviour, PR #7: the solver runs,
-    # then the battery percentage for the plan divides by the capacity and
-    # the run dies.  After PR #7 a 48-step plan with no battery use and 0 %
-    # comes back -- this test then goes red.
+def test_zero_capacity_gives_a_plan_without_battery_use(plan):
+    # PV without battery (-c 0).  Before PR #7 the battery percentage for
+    # the plan divided by the capacity and the run died with
+    # ZeroDivisionError; now a 48-step plan with no battery use and 0 %.
     pv = [0.0] * N
     for t in range(10, 15):
         pv[t] = 3.0
-    with pytest.raises(ZeroDivisionError):
-        plan(capacity_kwh=0.0, pv=pv, load=1.0, buy=0.30, sell=0.05)
+    s = plan(capacity_kwh=0.0, pv=pv, load=1.0, buy=0.30, sell=0.05)
+    assert len(s) == N
+    for e in s:
+        assert e["charge_kw"] == 0 and e["discharge_kw"] == 0
+        assert e["expected_soc_pct"] == 0.0
 
 
 def test_small_capacity_still_plans(plan):
