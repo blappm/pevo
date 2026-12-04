@@ -545,6 +545,16 @@ def optimize_system_schedule(
     # -------------------------------------------------------------------------
     # PART 6: Ungleichungs-Nebenbedingungen
     # -------------------------------------------------------------------------
+    def ladepreis_basis_fuer(t):
+        # Gleiche Zuordnung wie in 5b: t zählt ab JETZT, heute endet bei steps_left_today.
+        # Vormittags stammt der Akkustrom vom Mittag des Vortags.
+        abs_step = (start_step_of_day + t) % steps_per_day
+        if t < steps_left_today:
+            return min_export_yesterday if abs_step < steps_half_day else min_export_today
+        if t < steps_left_today + steps_per_day:
+            return min_export_today if abs_step < steps_half_day else min_export_tomorrow
+        return min_export_tomorrow
+
     A_ub_1, b_ub_1 = [], []
     for t in range(N):
         # ---------------------------------------------------------------------
@@ -620,8 +630,8 @@ def optimize_system_schedule(
         # ---------------------------------------------------------------------
         if not step_selfc_active[t]:
             # --- MARKTMODUS ---
-            # Dynamische Ermittlung der Preisbasis anhand der 24h-Zugehörigkeit im 48h-Fenster
-            ladepreis_basis = min_export_today if t < steps_per_day else min_export_tomorrow
+            # Dynamische Ermittlung der Preisbasis anhand der Tageszugehörigkeit im 48h-Fenster
+            ladepreis_basis = ladepreis_basis_fuer(t)
             reale_gestehungskosten = (ladepreis_basis / eff) + amortization_cost
             aktueller_erloes = sell_profile[t] + market_premium
 
@@ -710,7 +720,7 @@ def optimize_system_schedule(
         if t_ziel_heute >= 0:
             # Wir berechnen den maximal ladbaren Strom nur aus Stunden,
             # die kaufmännisch rentabel sind (Spread deckt Wandlung + Amortisation)!
-            heute_markt_stunden = [idx for idx in range(steps_per_day) if not step_selfc_active[idx]]
+            heute_markt_stunden = [idx for idx in range(steps_left_today) if not step_selfc_active[idx]]
             max_erloes_abend_h = max([sell_profile[idx] + market_premium for idx in heute_markt_stunden]) if heute_markt_stunden else 0.0
 
             valid_pv_sum_heute = 0.0
@@ -745,7 +755,7 @@ def optimize_system_schedule(
                 break
         if t_ziel_morgen >= 0:
             # Das gleiche kaufmännische Filtergitter für morgen anwenden
-            morgen_markt_stunden = [idx for idx in range(steps_per_day, N) if not step_selfc_active[idx]]
+            morgen_markt_stunden = [idx for idx in range(start_search_day2, end_search_day2) if not step_selfc_active[idx]]
             max_erloes_abend_m = max([sell_profile[idx] + market_premium for idx in morgen_markt_stunden]) if morgen_markt_stunden else 0.0
 
             valid_pv_sum_morgen = 0.0
