@@ -36,15 +36,13 @@ test fails, and that failure is the signal.
   stand-in `rrdtool` module is installed into `sys.modules` unless one has
   already been imported (same guard as PR #1). E2E tests run the script as a subprocess with
   a stand-in `rrdtool.py` directory first on `PYTHONPATH`.
-- **Environment:** a venv with `tests/requirements-roadmap.txt`; on the office
-  server it lives at `/scratch/zaucker/tmp/pevo-venv` (never in `$HOME`).
-  Run with at most 4 workers.
+- **Environment:** a venv with `tests/requirements-roadmap.txt`, created
+  outside the repository. Run with at most 4 workers.
 - **Coverage for gap-finding:** no coverage tool existed in the repo; this plan
   was made by reading the source. Coverage is never evidence a test is good.
 - **Throwaway copies** used to check each phase's tests against injected bugs
-  (`$TMPDIR/paad-test-roadmap-<run-id>/phase-<N>`) may be removed with
-  `git worktree remove --force` without asking (developer's OK, 2026-12-03).
-  `tests/requirements-roadmap.txt` approved for commit (same date).
+  live under `$TMPDIR/paad-test-roadmap-<run-id>/phase-<N>`.
+  `tests/requirements-roadmap.txt` approved for commit (2026-12-03).
 - **Every phase's definition of done** includes the recommendation to run
   `agentic-review` on the accumulated `test-roadmap` branch before merging it
   upstream (in a fresh session).

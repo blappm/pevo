@@ -12,7 +12,7 @@ Date: 2026-12-03, `main` at 0fed0d3.
 - No coverage tool in the repo; gaps were found by reading the source.
 - No test-data mechanism; scenarios are small enough to build inline (lists of
   prices, PV and load per step; small tariff YAML dicts).
-- `rrdtool` cannot be installed on the office server (no librrd), so every
+- `rrdtool` needs the librrd system library, which development machines usually lack, so every
   tier needs a stand-in for it.
 
 ## Untested behaviour, by area
