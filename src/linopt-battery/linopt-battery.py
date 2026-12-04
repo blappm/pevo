@@ -171,7 +171,8 @@ def fetch_raw_rrd_prognosen_from_midnight(step_minutes=60):
                         accumulated_pv[bucket_idx] += float(row[0])
                         pv_counts[bucket_idx] += 1
             mppt_count += 1
-        except: pass
+        except Exception as e:
+            syslog.syslog(syslog.LOG_ERR, f"Fehler beim Lesen der Prognose-RRD {os.path.basename(filename)}: {e}")
 
     cons_file = os.path.join(mppt_folder, 'predictions_cons.rrd')
     if not os.path.exists(cons_file):
@@ -188,7 +189,8 @@ def fetch_raw_rrd_prognosen_from_midnight(step_minutes=60):
                     if row[0] is not None:
                         accumulated_cons[bucket_idx] += float(row[0])
                         cons_counts[bucket_idx] += 1
-        except: pass
+        except Exception as e:
+            syslog.syslog(syslog.LOG_ERR, f"Fehler beim Lesen der Prognose-RRD {os.path.basename(cons_file)}: {e}")
 
     flex_hist_file = os.path.join(mppt_folder, 'predictions_flex_history.rrd')
     if os.path.exists(flex_hist_file):
@@ -206,7 +208,8 @@ def fetch_raw_rrd_prognosen_from_midnight(step_minutes=60):
                         if lp_mode_active > 0.5:
                             accumulated_lp_flex_deduction[bucket_idx] += power_val
                             flex_counts[bucket_idx] += 1
-        except: pass
+        except Exception as e:
+            syslog.syslog(syslog.LOG_ERR, f"Fehler beim Lesen der Prognose-RRD {os.path.basename(flex_hist_file)}: {e}")
 
     for h in range(total_buckets):
         if pv_counts[h] > 0 and mppt_count > 0:
