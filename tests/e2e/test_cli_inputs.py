@@ -8,7 +8,7 @@ import json
 
 import pytest
 
-from conftest import category, entry, needs_no_live_chart_dir, tariffs
+from e2e_support import category, entry, needs_no_live_chart_dir, tariffs
 
 DAY = "14.01.2026"
 SUNNY = [5.0] * 10 + [0.0] * 38     # 5 kW PV for the first 10 steps, no load

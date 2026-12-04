@@ -138,8 +138,8 @@ Catches:  an efficiency outside 1-100 not reset to 95; min SoC above max SoC
           today's prices not copied to tomorrow; after it, tomorrow's sell
           price not shown as "-" with zero cashflow, or the human-readable
           table crashing on the "-" price.
-Produces: tests/e2e/conftest.py, tests/e2e/rrdtool_stub/rrdtool.py,
-          tests/e2e/test_cli_inputs.py
+Produces: tests/e2e/conftest.py, tests/e2e/e2e_support.py,
+          tests/e2e/rrdtool_stub/rrdtool.py, tests/e2e/test_cli_inputs.py
 Branch:   test-roadmap
 Landed:   2026-12-03 be3f34f (negate a condition, flip a comparison, off-by-one a boundary)
 

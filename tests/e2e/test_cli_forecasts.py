@@ -15,7 +15,7 @@ import sys
 import pytest
 import yaml
 
-from conftest import SCRIPT, STUB, Run, tariffs
+from e2e_support import SCRIPT, STUB, Run, tariffs
 
 RISING = [float(i) for i in range(48)]       # value = index, easy to trace
 
