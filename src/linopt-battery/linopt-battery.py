@@ -10,6 +10,7 @@
 
 import argparse
 import json
+import sys
 import syslog
 import yaml
 import os
@@ -1167,8 +1168,7 @@ def main():
     if args.current_soc is None:
         live_soc = fetch_live_soe()
         if live_soc is None:
-            print("Kritischer Fehler: Live-SOE konnte nicht aus der RRD gelesen werden.")
-            return
+            sys.exit("Kritischer Fehler: Live-SOE konnte nicht aus der RRD gelesen werden.")
         final_soc = live_soc
     else:
         final_soc = args.current_soc
@@ -1241,8 +1241,7 @@ def main():
         pv_profile = rrd_pv
         cons_profile = rrd_cons
     except Exception as e:
-        print(f"Fehler beim Laden der RRD-Profile: {e}")
-        return
+        sys.exit(f"Fehler beim Laden der RRD-Profile: {e}")
 
     # 2. Unabhängiger CLI-Override für PV-Forecast
     if args.pv_forecast is not None:
@@ -1253,8 +1252,7 @@ def main():
                 with open(args.pv_forecast, 'r') as f:
                     pv_profile = json.load(f)
         except Exception as e:
-            print(f"Fehler beim Laden des PV-CLI-Profiles: {e}")
-            return
+            sys.exit(f"Fehler beim Laden des PV-CLI-Profiles: {e}")
 
     # 3. Unabhängiger CLI-Override für Consumption
     if args.consumption is not None:
@@ -1265,13 +1263,11 @@ def main():
                 with open(args.consumption, 'r') as f:
                     cons_profile = json.load(f)
         except Exception as e:
-            print(f"Fehler beim Laden des Consumption-CLI-Profiles: {e}")
-            return
+            sys.exit(f"Fehler beim Laden des Consumption-CLI-Profiles: {e}")
 
     # 4. Abschliessende Längenprüfung
     if len(pv_profile) != expected_len_48h or len(cons_profile) != expected_len_48h:
-        print(f"Fehler: Im {step_minutes}m-Modus müssen exakt {expected_len_48h} Werte angegeben werden (PV={len(pv_profile)}, Cons={len(cons_profile)}).")
-        return
+        sys.exit(f"Fehler: Im {step_minutes}m-Modus müssen exakt {expected_len_48h} Werte angegeben werden (PV={len(pv_profile)}, Cons={len(cons_profile)}).")
     # =========================================================================
     # Tarife einlesen
     # =========================================================================
@@ -1744,7 +1740,7 @@ def main():
 
         except Exception as e: syslog.syslog(syslog.LOG_ERR, f"Fehler beim Schreiben des Web-Chart-JSON: {e}")
     else:
-        print("Optimierung fehlgeschlagen.")
+        sys.exit("Optimierung fehlgeschlagen.")
 
 if __name__ == "__main__":
     main()
