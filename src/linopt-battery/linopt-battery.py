@@ -759,14 +759,18 @@ def optimize_system_schedule(
                     valid_pv_sum_morgen += min(max_charge_kw, pv_ueber) * dt_hours
 
             max_ladbar_morgen = valid_pv_sum_morgen * coeff_ub_charge
-            effektives_ziel_morgen = min(ziel_soc_kwh, current_soc_kwh + max_ladbar_morgen)
+            # Der SoC zu Beginn von Tag 2 ist unbekannt (Tag 1 darf entladen), sicher
+            # ist nur min_soc. Das Ziel wird daher ab min_soc gerechnet und ist so
+            # immer erreichbar.
+            effektives_ziel_morgen = min(ziel_soc_kwh, min_soc_kwh + max_ladbar_morgen)
 
+            # Wie ZIEL 1: kumulierter SoC ab Jetzt bis zur letzten Überschussstunde
             row = [0.0 for _ in range(7 * N)]
-            for i in range(start_search_day2, t_ziel_morgen + 1):
+            for i in range(t_ziel_morgen + 1):
                 row[i] = -coeff_ub_charge * dt_hours
                 row[N + i] = -coeff_ub_discharge * dt_hours
             A_ub_1.append(row)
-            b_ub_1.append(0.0)
+            b_ub_1.append(current_soc_kwh - effektives_ziel_morgen)
     # -------------------------------------------------------------------------
     # PART 8: Debug Optionen für den Solver, Solver Aufruf
     # -------------------------------------------------------------------------
