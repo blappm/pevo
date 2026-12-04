@@ -13,8 +13,9 @@ findings log -- it is never fixed here. When the developer later fixes it, that
 test fails, and that failure is the signal.
 
 - **Runner:** pytest + pytest-cov (developer's choice). Test-only dependencies
-  go in `tests/requirements-roadmap.txt` (scipy, numpy, pyyaml, pytest,
-  pytest-cov); fold into `tests/requirements.txt` once PR #1 is merged.
+  were kept in `tests/requirements-roadmap.txt` (scipy, numpy, pyyaml, pytest,
+  pytest-cov) until PR #1 merged; they are now folded into
+  `tests/requirements.txt` (2026-12-04).
 - **Built against current `main`, not after the open PRs** (developer's
   choice). Tests pin today's behaviour; tests in Phases 7-11 are expected to go
   red when PRs #2-#11 merge -- update them then, that red is the signal.
@@ -36,7 +37,7 @@ test fails, and that failure is the signal.
   stand-in `rrdtool` module is installed into `sys.modules` unless one has
   already been imported (same guard as PR #1). E2E tests run the script as a subprocess with
   a stand-in `rrdtool.py` directory first on `PYTHONPATH`.
-- **Environment:** a venv with `tests/requirements-roadmap.txt`, created
+- **Environment:** a venv with `tests/requirements.txt`, created
   outside the repository. Run with at most 4 workers.
 - **Coverage for gap-finding:** no coverage tool existed in the repo; this plan
   was made by reading the source. Coverage is never evidence a test is good.

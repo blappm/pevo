@@ -1,9 +1,0 @@
-# Test-only dependencies for the test-roadmap suite (tests/unit,
-# tests/integration, tests/e2e). Fold into tests/requirements.txt once
-# PR #1 (test harness) is merged.
-# rrdtool is deliberately absent: the tests replace it with a stand-in.
-numpy
-scipy
-pyyaml
-pytest
-pytest-cov
