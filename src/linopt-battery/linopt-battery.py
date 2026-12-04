@@ -37,12 +37,30 @@ def checkdateformat(datestring, timestring, currentyear):
     mystring = f"{datestring}:{timestring}"
     try: return datetime.strptime(mystring, '%d/%m/%Y:%H:%M')
     except (ValueError, TypeError): return None
-def utime(datestring, timestring, currentyear):
-    # Unix-Zeit des Datums, 0 wenn es nicht lesbar ist (0 = keine Grenze).
-    dt = checkdateformat(datestring, timestring, currentyear)
-    return int(dt.timestamp()) if dt else 0
 class TarifFehler(ValueError):
-    """Eine Zahl in tarifs.yaml ist nicht lesbar."""
+    """Ein Wert in tarifs.yaml ist nicht lesbar."""
+
+
+def _tarifdatum(tarif_obj, key, timestring, currentyear, kat_name):
+    """start/end einer Tarifliste als Unix-Zeit; leer oder fehlend heisst keine Grenze (0)."""
+    value = tarif_obj.get(key)
+    if value is None or str(value).strip() == "":
+        return 0
+    dt = checkdateformat(str(value).strip(), timestring, currentyear)
+    if dt is None:
+        raise TarifFehler(f"{kat_name} {tarif_obj['name']} {key}: {value!r} ist kein Datum")
+    return int(dt.timestamp())
+
+
+def _zeitbereich(timerange, monthday, currentyear, wo):
+    """'HH:MM-HH:MM' als (Start, Ende) in Unix-Zeit am Tag monthday."""
+    teile = str(timerange).split("-")
+    zeiten = [checkdateformat(monthday, t.strip(), currentyear) for t in teile] if len(teile) == 2 else []
+    if len(zeiten) != 2 or None in zeiten:
+        raise TarifFehler(f"{wo}: {timerange!r} ist kein Zeitbereich")
+    start, ende = (int(z.timestamp()) for z in zeiten)
+    if ende < start: ende += 24 * 60 * 60
+    return start, ende
 
 
 def _tarifzahl(value, wo):
@@ -67,9 +85,9 @@ def get_aktueller_preis(kat_name, kat_keys, tarifs, config, now, monthday, curre
     basis_preis = None
     for tarif_obj in serif_lists:
         if not isinstance(tarif_obj, dict) or config['tarifs'][kat_keys['config_key']] != tarif_obj['name']: continue
-        startdateutime = utime(tarif_obj['start'], "00:00", currentyear)
-        enddateutime = utime(tarif_obj['end'], "23:59", currentyear)
-        if startdateutime > enddateutime > 0: enddateutime = utime(tarif_obj['end'], "23:59", currentyear + 1)
+        startdateutime = _tarifdatum(tarif_obj, 'start', "00:00", currentyear, kat_name)
+        enddateutime = _tarifdatum(tarif_obj, 'end', "23:59", currentyear, kat_name)
+        if startdateutime > enddateutime > 0: enddateutime = _tarifdatum(tarif_obj, 'end', "23:59", currentyear + 1, kat_name)
         if (startdateutime > 0 and now < startdateutime) or (enddateutime > 0 and now > enddateutime): continue
         tarifentries = tarif_obj.get('tarifentries', {})
         feiertags_tarifname = tarif_obj.get('holidaystarif', '-')
@@ -86,12 +104,10 @@ def get_aktueller_preis(kat_name, kat_keys, tarifs, config, now, monthday, curre
                 timeranges = entry.get(tarifday, [])
                 if not timeranges: continue
                 for timerange in timeranges:
-                    tarifstart, tarifstop = timerange.split("-")
-                    starttimeutime = utime(monthday, tarifstart, currentyear)
-                    if starttimeutime > 0 and now < starttimeutime: continue
-                    endtimeutime = utime(monthday, tarifstop, currentyear)
-                    if 0 < endtimeutime < starttimeutime: endtimeutime = endtimeutime + (24 * 60 * 60)
-                    if endtimeutime > 0 and now > endtimeutime: continue
+                    starttimeutime, endtimeutime = _zeitbereich(
+                        timerange, monthday, currentyear,
+                        f"{kat_name} {tarif_obj['name']} {entry_key} {tarifday}")
+                    if now < starttimeutime or now > endtimeutime: continue
                     basis_preis = _tarifzahl(entry.get('costs', '0.0'),
                                              f"{kat_name} {tarif_obj['name']} {entry_key} costs")
                     break

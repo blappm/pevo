@@ -1,6 +1,8 @@
-"""Tarifdaten, die checkdateformat() nicht lesen kann, dürfen den Lauf nicht
-abbrechen.  Der Code behandelt einen Zeitstempel 0 bereits als "keine
-Grenze" (Prüfungen auf > 0); ein unlesbares Datum führt nun genau dorthin.
+"""Tariff dates and time ranges in tarifs.yaml.
+
+An unreadable date (start/end of a tariff list) or time range stops the run
+with exit status 1 and a message naming the place, like an unreadable number
+(test_tariff_numbers.py).  An empty or missing start/end means "no limit".
 """
 from datetime import datetime
 
@@ -8,10 +10,11 @@ import pytest
 import yaml
 
 from conftest import lo
+from test_tariff_numbers import run_script
 
 
-def _tarifs(start, end, timerange="00:00-24:00"):
-    return yaml.safe_load(f"""
+def _tarifs(start="01.01", end="31.12", timerange="00:00-24:00", drop=()):
+    tarifs = yaml.safe_load(f"""
 export:
   selectedtarif: T1
   tariflists:
@@ -25,6 +28,9 @@ export:
           saturday: ["{timerange}"]
           sunday: ["{timerange}"]
 """)
+    for key in drop:
+        del tarifs["export"]["tariflists"][0][key]
+    return tarifs
 
 
 def _profiles(tarifs):
@@ -33,16 +39,39 @@ def _profiles(tarifs):
 
 
 def test_valid_dates_give_price():
-    _, sell = _profiles(_tarifs("01.01", "31.12"))
+    _, sell = _profiles(_tarifs())
     assert sell[0] == pytest.approx(0.12)
 
 
-@pytest.mark.parametrize("start,end", [("2026-01-01", "31.12"), ("01.01", "Ende"), ("", "")])
-def test_unreadable_tariff_dates_mean_no_limit(start, end):
+@pytest.mark.parametrize("start,end", [("", ""), ("01.01", ""), ("", "31.12")])
+def test_empty_dates_mean_no_limit(start, end):
     _, sell = _profiles(_tarifs(start, end))
     assert sell[0] == pytest.approx(0.12)
 
 
-def test_unreadable_time_range_end_means_open_end():
-    _, sell = _profiles(_tarifs("01.01", "31.12", timerange="00:00-xx"))
-    assert sell[10] == pytest.approx(0.12)
+def test_missing_dates_mean_no_limit():
+    _, sell = _profiles(_tarifs(drop=("start", "end")))
+    assert sell[0] == pytest.approx(0.12)
+
+
+@pytest.mark.parametrize("kwargs,value", [
+    ({"start": "2026-01-01"}, "2026-01-01"),
+    ({"end": "Ende"}, "Ende"),
+    ({"timerange": "00:00-xx"}, "00:00-xx"),
+    ({"timerange": "0800"}, "0800"),
+])
+def test_unreadable_date_or_time_raises(kwargs, value):
+    with pytest.raises(lo.TarifFehler, match=value):
+        _profiles(_tarifs(**kwargs))
+
+
+@pytest.mark.parametrize("kwargs,value", [
+    ({"start": "2026-01-01"}, "2026-01-01"),
+    ({"timerange": "00:00-xx"}, "00:00-xx"),
+])
+def test_unreadable_date_or_time_stops_the_run(tmp_path, kwargs, value):
+    r = run_script(tmp_path, _tarifs(**kwargs))
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "tarifs.yaml" in r.stderr and value in r.stderr
+    assert "Traceback" not in r.stderr
+    assert "[{" not in r.stdout
