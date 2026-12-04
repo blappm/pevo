@@ -16,7 +16,7 @@ prices 0.05 / 0.30 is worth trading, a flat 0.08 day is not.
 """
 import pytest
 
-from e2e_support import entry, tariffs
+from e2e_support import entry, modes, opmode_line, tariffs
 
 DAY = "14.01.2026"
 SPREAD = [entry("NIGHT", "0.05", ["00:00-11:59"]), entry("DAY", "0.30", ["12:00-24:00"])]
@@ -33,12 +33,6 @@ def export_by_day(days=None, default=SPREAD):
     lists = [tariff_list(es, d, d) for d, es in (days or {}).items()]
     lists.append(tariff_list(default, "01.01", "31.12"))
     return {"selectedtarif": "Std", "tariflists": lists}
-
-
-def modes(plan):
-    return "".join("M" if e["debug_mode"].startswith("FALL 1") else
-                   "S" if e["debug_mode"].startswith("FALL 2") else "?"
-                   for e in plan)
 
 
 def plan_modes(run, export, hour, *args):
@@ -148,10 +142,6 @@ def test_missing_tomorrow_prices_before_delivery_hour_trade_on_mirrored_prices(r
 # On a holiday the whole day costs 0.08 (flat); otherwise 0.05 / 0.30.
 HOLIDAY_EXPORT = {"selectedtarif": "Std", "tariflists": [tariff_list(
     SPREAD + [entry("HOL", "0.08", [])], "01.01", "31.12", holidaystarif="HOL")]}
-
-
-def opmode_line(out, name):
-    return next(line for line in out.splitlines() if line.strip().startswith(name))
 
 
 def test_is_holiday_reaches_the_prices_but_not_todays_min_max(run):

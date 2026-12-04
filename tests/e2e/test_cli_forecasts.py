@@ -15,7 +15,7 @@ import sys
 import pytest
 import yaml
 
-from e2e_support import SCRIPT, STUB, Run, tariffs
+from e2e_support import SCRIPT, STUB, Run, modes, opmode_line, tariffs
 
 RISING = [float(i) for i in range(48)]       # value = index, easy to trace
 
@@ -109,10 +109,6 @@ DAYS = day_block(1) + day_block(2) + day_block(3)
 ZERO = [0.0] * 48
 
 
-def opmode_line(out, name):
-    return next(line for line in out.splitlines() if line.strip().startswith(name))
-
-
 def test_sell_forecast_starts_the_plan_at_today_midnight(run_cli):
     r = run_cli("--date", "01.06.2026:01:00", "--sell-forecast", json.dumps(DAYS),
                 pv=ZERO, load=ZERO)
@@ -133,10 +129,6 @@ def test_sell_forecast_min_max_read_the_first_24_values_as_yesterday(run_cli):
     assert "[Gestern: Min=0.011, Max=0.019]" in opmode_line(r.out, "selfc_yesterday_evening")
     assert "[Heute:   Min=0.021, Max=0.029]" in opmode_line(r.out, "selfc_today_evening")
     assert "[Morgen:  Min=0.031, Max=0.039]" in opmode_line(r.out, "selfc_tomorrow_morning")
-
-
-def modes(plan):
-    return "".join("M" if e["debug_mode"].startswith("FALL 1") else "S" for e in plan)
 
 
 def test_sell_forecast_day_mixup_decides_todays_mode(run_cli):

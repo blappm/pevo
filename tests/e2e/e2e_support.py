@@ -55,3 +55,18 @@ class Run:
         lines = self.out.strip().splitlines()
         assert lines and lines[-1].startswith("["), self.out + self.err
         return json.loads(lines[-1])
+
+
+def modes(plan):
+    """One letter per plan step: M (FALL 1, market) or S (FALL 2, self-consumption).
+
+    Any other debug_mode shows as "?", so a renamed or new mode fails the test.
+    """
+    return "".join("M" if e["debug_mode"].startswith("FALL 1") else
+                   "S" if e["debug_mode"].startswith("FALL 2") else "?"
+                   for e in plan)
+
+
+def opmode_line(out, name):
+    """The stdout line that starts with the given mode flag name."""
+    return next(line for line in out.splitlines() if line.strip().startswith(name))
