@@ -221,7 +221,8 @@ Catches:  a day whose export-price spread does not cover losses plus
           and an afternoon run mapping the day halves to the wrong blocks;
           missing tomorrow prices after the delivery hour not forcing
           self-consumption for tomorrow; `--is-holiday` affecting the price
-          profile but not the daily min/max export prices -- 1 finding, F3.
+          profile but not the daily min/max export prices -- 3 findings, F3, F7,
+          F8.
 Produces: tests/e2e/test_mode_selection.py
 Branch:   test-roadmap
 Landed:   2026-12-03 45ccc5f (flip a comparison, negate a condition, drop a state transition)

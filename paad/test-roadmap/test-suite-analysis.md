@@ -52,6 +52,6 @@ Every stand-in is classed as one of:
 | Redirecting `glob.glob` / `os.path.exists` away from `/opt/rrd/pred/` and `/opt/rrd/bat/` | scaffold | 3 | passing the RRD folders as parameters |
 | Clock (`datetime.now()` in the forecast reader) | boundary | 3 | -- (fake fetch echoes the requested start, so no clock patching needed) |
 | `syslog` (recording stand-in, autouse in the unit conftest) | boundary | 3 | -- (keeps made-up errors out of the host journal; the e2e human-readable run, skipped on live systems, still logs) |
-| Tariff YAML snippets / dicts | data | 1, 2, 5, 9, 11 | -- |
+| Tariff YAML snippets / dicts | data | 1, 2, 5, 9, 10, 11 | -- |
 | Price, PV, load arrays | data | 4-10 | -- |
 | Skip when `/opt/rrd/tmp` exists | scaffold | 5 | making the chart-JSON output path an option |

@@ -1,6 +1,6 @@
 # Findings -- linopt-battery
 
-Bugs noticed while planning tests. They are not fixed by the test roadmap;
+Bugs noticed while planning and writing the tests. They are not fixed by the test roadmap;
 the test that pins each one goes red when it is fixed -- update that test then.
 
 ## F1 -- An unreadable tariff date stops the price lookup
