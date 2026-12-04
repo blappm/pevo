@@ -22,7 +22,9 @@ reconcile :38 with :46-:49. PR #11 proposes a fix.
 **Pinned by:** Phase 11 --
 `tests/unit/test_tariff_date_formats.py::test_unreadable_season_date_stops_the_lookup_with_attributeerror`
 and `::test_unreadable_time_range_stops_the_lookup_with_attributeerror`
-go red when this is fixed.
+go red when this is fixed; so do `::test_unreadable_date_or_time_returns_0`
+and `::test_none_date_returns_0`, because PR #11 makes `checkdateformat`
+return None instead of 0.
 
 ## F2 -- `--sell-forecast` values are read as two different days
 

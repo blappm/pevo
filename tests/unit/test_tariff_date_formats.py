@@ -4,7 +4,8 @@ Pins how the start/end of a tariff list and the ends of a time range are
 read: "24:00" becomes 23:59, a date may be written dd.mm or dd/mm, with or
 without its own year, and a date that cannot be read comes back as 0 --
 which today stops the price lookup with AttributeError (finding F1, PR #11).
-When F1 is fixed, the AttributeError tests below go red; update them then.
+When F1 is fixed (PR #11 returns None instead of 0), the AttributeError
+tests and the two "returns_0" tests below go red; update them then.
 """
 from datetime import datetime
 
