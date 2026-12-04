@@ -33,8 +33,8 @@ test fails, and that failure is the signal.
   add (PR #11 adds `tests/test_tariff_dates.py`). Shared helpers go in a
   uniquely named module, never `from conftest import`. The script has a hyphen in its
   name, so tests load it with `importlib.util.spec_from_file_location`, and a
-  stand-in `rrdtool` module is installed into `sys.modules` only if none is
-  present (same guard as PR #1). E2E tests run the script as a subprocess with
+  stand-in `rrdtool` module is installed into `sys.modules` unless one has
+  already been imported (same guard as PR #1). E2E tests run the script as a subprocess with
   a stand-in `rrdtool.py` directory first on `PYTHONPATH`.
 - **Environment:** a venv with `tests/requirements-roadmap.txt`; on the office
   server it lives at `/scratch/zaucker/tmp/pevo-venv` (never in `$HOME`).

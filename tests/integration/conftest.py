@@ -1,8 +1,8 @@
 """Shared setup for the integration tests of linopt-battery.
 
 Loads ``linopt-battery.py`` (hyphenated script name, so not importable by
-name) with an empty stand-in ``rrdtool`` module if no real one is present --
-the same scaffold as in tests/unit.  ``plan()`` runs the 48 h optimiser with
+name) with an empty stand-in ``rrdtool`` module unless one has already been
+imported -- the same scaffold as in tests/unit.  ``plan()`` runs the 48 h optimiser with
 the command-line defaults, except two: ``min_charge_trigger`` is 0 (the
 command line has 0.1), so small charge powers are not zeroed, and all six
 ``selfc_*`` half-days are self-consumption (the command line derives them

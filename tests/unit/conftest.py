@@ -3,8 +3,10 @@
 The program is a script named ``linopt-battery.py`` (hyphen, so not
 importable by name) that imports ``rrdtool`` at the top.  rrdtool needs the
 librrd system library, which development machines usually lack, so an empty
-stand-in module is registered first -- only if no real rrdtool is present.
-Unit tests that need RRD data patch the functions they use on this stand-in.
+stand-in module is registered first -- unless an ``rrdtool`` module has
+already been imported (an installed but not yet imported rrdtool is replaced
+too).  Unit tests that need RRD data replace ``rrdtool`` on the loaded
+module with their own fake.
 
 The program logs errors to syslog under its production tag
 ``pevo-interface-optimizer``.  Every unit test gets a recording stand-in
