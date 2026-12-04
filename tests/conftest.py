@@ -80,19 +80,27 @@ def run_main(argv, monkeypatch, rrd_pv=None, rrd_cons=None, steps=48):
     RRD-Prognosen werden durch rrd_pv/rrd_cons ersetzt (Standard: Nullen),
     der Optimierer selbst wird nicht ausgeführt: Zurück kommen die
     Keyword-Argumente, mit denen main() optimize_system_schedule() aufruft.
+    main() endet an dieser Stelle; ein leerer Plan hiesse "keine Lösung"
+    und beendete den Lauf mit Status 1.
     """
     captured = {}
 
+    class _Stop(Exception):
+        pass
+
     def fake_optimize(**kwargs):
         captured.update(kwargs)
-        return []
+        raise _Stop
 
     monkeypatch.setattr(lo, "fetch_raw_rrd_prognosen_from_midnight",
                         lambda step_minutes=60: (list(rrd_pv or [0.0] * steps),
                                                  list(rrd_cons or [0.0] * steps)))
     monkeypatch.setattr(lo, "optimize_system_schedule", fake_optimize)
     monkeypatch.setattr(sys, "argv", ["linopt-battery.py", *argv])
-    lo.main()
+    try:
+        lo.main()
+    except _Stop:
+        pass
     assert captured, "main() hat optimize_system_schedule() nicht aufgerufen"
     return captured
 
