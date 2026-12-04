@@ -122,4 +122,10 @@ def test_small_capacity_still_plans(plan):
     s = plan(capacity_kwh=0.1, pv=pv, load=1.0, buy=0.30, sell=0.05,
              current_soc_pct=0.0, min_soc_pct=0.0)
     assert len(s) == N
-    assert max(e["soc_kwh"] for e in s) <= 0.1
+    # Recomputed from charge/discharge: the displayed soc_kwh is clipped to
+    # the maximum and would hide an overcharge of the tiny battery.
+    level, highest = 0.0, 0.0
+    for e in s:
+        level += e["charge_kw"] - e["discharge_kw"]
+        highest = max(highest, level)
+    assert highest <= 0.1 + 1e-6

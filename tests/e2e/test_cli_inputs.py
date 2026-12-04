@@ -61,7 +61,6 @@ def test_current_soc_above_max_is_clamped_to_max(run):
             "--date", f"{DAY}:08:00", "--json-output")
     assert "Setze Start-SOC für den Solver auf 80.0%." in r.out
     assert soc_pct(r.plan)[0] == pytest.approx(80.0)
-    assert max(soc_pct(r.plan)) <= 80.0 + 0.01
 
 
 def test_current_soc_below_min_is_clamped_to_min(run):
