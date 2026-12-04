@@ -662,8 +662,13 @@ def optimize_system_schedule(
             pv_ueberschuss = max(0.0, pv_forecast_profile[t] - consumption_profile[t])
             b_ub_1.append(pv_ueberschuss)
         else:
-            # Im Marktmodus: NetzVerk - (Akku_Entladen * eff) <= max(0, PV - Verbrauch)
+            # Im Marktmodus: NetzVerk - (Akku_Entladen * eff) + Akku_Laden_AC + Abregelung <= max(0, PV - Verbrauch)
+            # Was geladen oder abgeregelt wird, steht nicht mehr für den Verkauf zur
+            # Verfügung. Ohne diese Terme könnte derselbe PV-Überschuss geladen UND
+            # verkauft werden, die Lücke würde aus dem Netz gekauft (Netzladung).
+            row[t] = coeff_eq_charge
             row[N + t] = -eff
+            row[4 * N + t] = 1.0
             A_ub_1.append(row)
             pv_ueberschuss = max(0.0, pv_forecast_profile[t] - consumption_profile[t])
             b_ub_1.append(pv_ueberschuss)
