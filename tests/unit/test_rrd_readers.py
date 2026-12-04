@@ -9,11 +9,13 @@ The RRD files are written by other PEVO services, so rrdtool is replaced by
 a fake that serves chosen rows (boundary).  The two folders are hard-coded,
 so the file listing is faked too (scaffold -- retired by passing the folders
 as parameters).  The fake fetch echoes the requested start time, so the
-clock needs no patching.
+clock needs no patching; it also records each request, and one test pins
+what is asked for (consolidation, start at local midnight, 48 h, step).
 """
 import os
 import syslog
 import types
+from datetime import datetime
 
 import pytest
 
@@ -32,6 +34,7 @@ class FakeRRD:
     def __init__(self, monkeypatch, linopt, files=None, last=None):
         self.files = files or {}
         self.last = last or {}
+        self.fetches = []          # (path, cf, {"-s": int, "-e": int, "-r": int})
         monkeypatch.setattr(linopt, "rrdtool", types.SimpleNamespace(
             fetch=self.fetch, lastupdate=self.lastupdate))
         monkeypatch.setattr(linopt, "glob", types.SimpleNamespace(glob=self.glob))
@@ -52,11 +55,13 @@ class FakeRRD:
         return path in self.all_paths()
 
     def fetch(self, path, cf, *args):
+        opts = dict(zip(args[::2], (int(v) for v in args[1::2])))
+        self.fetches.append((path, cf, opts))
         content = self.files[path]
         if isinstance(content, Exception):
             raise content
         step, rows = content
-        start = int(args[args.index("-s") + 1])
+        start = opts["-s"]
         return (start, start + len(rows) * step, step), ("value",), rows
 
     def lastupdate(self, path):
@@ -77,6 +82,28 @@ def hourly(*values, hours=48):
 
 def read(linopt, step=60):
     return linopt.fetch_raw_rrd_prognosen_from_midnight(step_minutes=step)
+
+
+def local_midnight():
+    return int(datetime.now().replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+
+
+# --- what is asked of rrdtool -------------------------------------------------
+
+@pytest.mark.parametrize("step", [60, 15])
+def test_each_file_is_fetched_as_average_from_local_midnight_for_48_hours(
+        linopt, monkeypatch, step):
+    fake = FakeRRD(monkeypatch, linopt, {
+        mppt(1): hourly(1.0), CONS: hourly(1.0), FLEX: hourly(1.0)})
+    before = local_midnight()
+    read(linopt, step)
+    after = local_midnight()
+    assert sorted(path for path, _, _ in fake.fetches) == sorted([mppt(1), CONS, FLEX])
+    for path, cf, opts in fake.fetches:
+        assert cf == "AVERAGE", path
+        assert opts["-s"] in (before, after), path
+        assert opts["-e"] - opts["-s"] == 48 * HOUR, path
+        assert opts["-r"] == step * 60, path
 
 
 # --- PV from the MPPT prediction files --------------------------------------
