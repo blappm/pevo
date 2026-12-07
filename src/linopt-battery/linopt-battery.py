@@ -1,4 +1,4 @@
-#!/usr/bin/python3.11
+#!/usr/bin/python3
 #
 # Optimierungsprogramm um den finanziellen Ertrag
 # bei der Einspeisung aus der Batterie zu maximieren.
@@ -21,6 +21,19 @@ from scipy.optimize import milp, Bounds, LinearConstraint
 
 syslog.openlog(ident="pevo-interface-optimizer", facility=syslog.LOG_USER)
 
+def get_db_base_path(config_path='/home/pevo/pevo.yaml', default_path='/home/pevo/ramdisk'):
+    try:
+        with open(config_path, 'r', encoding='utf-8') as f:
+            cfg = yaml.safe_load(f)
+        if isinstance(cfg, dict):
+            db_cfg = cfg.get('database', {})
+            if isinstance(db_cfg, dict) and db_cfg.get('path'):
+                return str(db_cfg['path']).rstrip('/')
+    except Exception as e:
+        syslog.syslog(syslog.LOG_WARNING, f"Konnte DB-Pfad nicht aus {config_path} lesen, nutze Fallback {default_path}: {e}")
+    return default_path
+
+DB_BASE_PATH = get_db_base_path()
 
 def checkdateformat(datestring, timestring, currentyear):
     if (timestring == '24:00'): timestring = '23:59'
@@ -114,8 +127,8 @@ def calculate_48h_profiles(tarifs_root, dyn_config, start_date, ist_feiertag, st
     sell_profile = [round(export_profile[t], 4) for t in range(total_steps)]
     return buy_profile, sell_profile
 
-def fetch_live_soe():
-    bat_folder = '/opt/rrd/bat/'
+def fetch_live_soe(db_base_path=DB_BASE_PATH):
+    bat_folder = os.path.join(db_base_path, 'bat')
     rrd_files = glob.glob(os.path.join(bat_folder, '*.rrd'))
     if not rrd_files:
         syslog.syslog(syslog.LOG_ERR, "Fehler: Keine active Batterie-RRD im Verzeichnis gefunden.")
@@ -132,7 +145,7 @@ def fetch_live_soe():
     except Exception as e:
         syslog.syslog(syslog.LOG_ERR, f"Fehler beim Auslesen des Live-SOE aus {os.path.basename(rrd_path)}: {e}")
     return None
-def fetch_raw_rrd_prognosen_from_midnight(step_minutes=60):
+def fetch_raw_rrd_prognosen_from_midnight(step_minutes=60, db_base_path=DB_BASE_PATH):
     now_dt = datetime.now()
     local_midnight = now_dt.replace(hour=0, minute=0, second=0, microsecond=0)
     daystart_ts = int(local_midnight.timestamp())
@@ -154,7 +167,7 @@ def fetch_raw_rrd_prognosen_from_midnight(step_minutes=60):
     pv_counts = [0 for _ in range(total_buckets)]
     cons_counts = [0 for _ in range(total_buckets)]
     flex_counts = [0 for _ in range(total_buckets)]
-    mppt_folder = '/opt/rrd/pred/'
+    mppt_folder = os.path.join(db_base_path, 'pred')
     mppt_count = 0
 
     for filename in glob.glob(os.path.join(mppt_folder, '*-*-*-*-*.rrd')):
@@ -1092,7 +1105,7 @@ def main():
     parser.add_argument("-O", "--debugopmode", action="store_true", default=False)
 
     parser.add_argument("--current-soc", type=float)
-    parser.add_argument("--tarifs-yaml", type=str, default="/opt/rrd/tmp/tarifs.yaml")
+    parser.add_argument("--tarifs-yaml", type=str, default=os.path.join(DB_BASE_PATH, "tmp", "tarifs.yaml"))
     parser.add_argument("--min-soc", type=float, default=10.0)
     parser.add_argument("--max-soc", type=float, default=100.0)
     parser.add_argument("--max-charge", type=float, required=True)
@@ -1670,8 +1683,9 @@ def main():
 
         print("-" * 128)
 
-        if args.uuid: frontend_json_path = f"/opt/rrd/tmp/ems_linopt_data_{args.uuid}.json"
-        else: frontend_json_path = "/opt/rrd/tmp/ems_linopt_data.json"
+        tmp_dir = os.path.join(DB_BASE_PATH, "tmp")
+        if args.uuid: frontend_json_path = os.path.join(tmp_dir, f"ems_linopt_data_{args.uuid}.json")
+        else: frontend_json_path = os.path.join(tmp_dir, "ems_linopt_data.json")
 
         web_chart_data = {
             "metadata": {
