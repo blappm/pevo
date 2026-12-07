@@ -1018,7 +1018,7 @@ def optimize_system_schedule(
             running_soc_kwh += (c_power_soc - (d_power_soc / eff)) * dt_hours
 
         running_soc_kwh = max(0.0, min(max_soc_kwh, running_soc_kwh))
-        soc_pct = round((running_soc_kwh / capacity_kwh) * 100.0, 1)
+        soc_pct = round((running_soc_kwh / capacity_kwh) * 100.0, 1) if capacity_kwh > 0 else 0.0
 
         # ---------------------------------------------------------------------
         # 10h: Anzeige des Zusatzgewinns bei Markthandel
